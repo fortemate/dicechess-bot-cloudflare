@@ -11,15 +11,20 @@ const openingBookTsv = Object.entries(book)
   .map(([position, moves]) => `${position}\t${moves}`)
   .join('\n');
 
-// Register the opening-book decorator over `aggressive`, once per isolate. `registerOpeningBookBot`
-// is idempotent enough for this: a warm isolate that already registered simply re-registers.
-if (!DiceChess.registerOpeningBookBot(openingBookTsv, 'aggressive', ALGORITHM, 'Aggressive + Book')) {
+// Build the worker's registry once per isolate.
+const registry = DiceChess.withOpeningBookBot(
+  openingBookTsv,
+  'aggressive',
+  ALGORITHM,
+  'Aggressive + Book',
+);
+if (!registry) {
   throw new Error('Failed to register the aggressive opening-book bot');
 }
 
 /** DFEN in, the turn's UCI micro-moves out. `[]` = pass (no legal move; the server auto-passes). */
 export function chooseMoves(dfen: string): string[] {
-  const result = DiceChess.getBestMove(dfen, { algorithm: ALGORITHM });
+  const result = DiceChess.getBestMove(dfen, { algorithm: ALGORITHM }, registry);
   const moves = result.moves;
   return moves.map((m) => m.from + m.to + (m.promotion ?? ''));
 }
