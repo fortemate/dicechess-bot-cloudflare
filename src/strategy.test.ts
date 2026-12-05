@@ -22,3 +22,15 @@ test('a rolled position with no legal move yields an empty pass', () => {
   const moves = chooseMoves('4k3/8/8/8/8/8/8/4K3 w - - 0 1 R');
   assert.deepEqual(moves, []);
 });
+
+test('chooses moves with the isolate registry without registering the variant globally', (t) => {
+  const search = t.mock.method(DiceChess, 'getBestMove');
+  chooseMoves('4k3/8/8/8/8/8/8/4K3 w - - 0 1 K');
+
+  assert.equal(search.mock.callCount(), 1);
+  const [, options, registry] = search.mock.calls[0]!.arguments;
+  assert.equal(options?.algorithm, 'aggressive-book');
+  assert.ok(registry);
+  assert.ok(DiceChess.getAvailableBots(registry).some(({ id }) => id === 'aggressive-book'));
+  assert.ok(!DiceChess.getAvailableBots().some(({ id }) => id === 'aggressive-book'));
+});
